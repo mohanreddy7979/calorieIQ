@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Meal History - CalorieIQ{% endblock %}
+{% block page_title %}Scanned Meal Log{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="card-title mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Comprehensive Log</h4>
+                <div class="stats-badge small text-muted">
+                    Total Logs: <strong class="text-white">{{ meals|length }}</strong>
+                </div>
+            </div>
+            
+            {% if meals %}
+            <!-- Summary Stats of History -->
+            <div class="row g-3 mb-4 text-center">
+                <div class="col-md-3">
+                    <div class="p-3 rounded bg-soft-dark border border-secondary border-opacity-25">
+                        <span class="d-block small text-muted">Total Food Items Logged</span>
+                        <strong class="fs-4 text-white">{{ meals|length }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded bg-soft-dark border border-secondary border-opacity-25">
+                        <span class="d-block small text-muted">Average Meal Calories</span>
+                        {% set total_c = namespace(val=0.0) %}
+                        {% for m in meals %}
+                            {% set total_c.val = total_c.val + m.calories %}
+                        {% endfor %}
+                        <strong class="fs-4 text-primary">{{ (total_c.val / meals|length)|round(1) if meals|length > 0 else 0 }} kcal</strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded bg-soft-dark border border-secondary border-opacity-25">
+                        <span class="d-block small text-muted">Average Protein per Item</span>
+                        {% set total_p = namespace(val=0.0) %}
+                        {% for m in meals %}
+                            {% set total_p.val = total_p.val + m.protein %}
+                        {% endfor %}
+                        <strong class="fs-4 text-success">{{ (total_p.val / meals|length)|round(1) if meals|length > 0 else 0 }} g</strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded bg-soft-dark border border-secondary border-opacity-25">
+                        <span class="d-block small text-muted">Average Fiber per Item</span>
+                        {% set total_f = namespace(val=0.0) %}
+                        {% for m in meals %}
+                            {% set total_f.val = total_f.val + m.fiber %}
+                        {% endfor %}
+                        <strong class="fs-4 text-info">{{ (total_f.val / meals|length)|round(1) if meals|length > 0 else 0 }} g</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <form action="{{ url_for('dashboard.delete_multiple_meals') }}" method="POST" id="bulk-delete-form-history" onsubmit="return confirm('Are you sure you want to remove all selected logged items?');">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button type="submit" class="btn btn-sm btn-danger d-none" id="bulk-delete-btn-history">
+                        <i class="fa-regular fa-trash-can me-1"></i>Delete Selected (<span id="selected-count-history">0</span>)
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover table-striped-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="select-all-history">
+                                </th>
+                                <th>Food Item</th>
+                                <th>Portion Size</th>
+                                <th>Calories</th>
+                                <th>Protein</th>
+                                <th>Carbohydrates</th>
+                                <th>Fat</th>
+                                <th>Dietary Fiber</th>
+                                <th>Logged At</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for meal in meals %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="meal_ids" value="{{ meal.id }}" class="form-check-input meal-checkbox-history">
+                                </td>
+                                <td><strong class="text-white">{{ meal.food_name }}</strong></td>
+                                <td><span class="badge bg-secondary">{{ meal.portion_size }}</span></td>
+                                <td><span class="text-primary fw-bold">{{ meal.calories }} kcal</span></td>
+                                <td class="text-success">{{ meal.protein }}g</td>
+                                <td class="text-warning">{{ meal.carbs }}g</td>
+                                <td class="text-danger">{{ meal.fat }}g</td>
+                                <td class="text-info">{{ meal.fiber }}g</td>
+                                <td class="text-muted small">{{ meal.date_str }}</td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('dashboard.delete_meal', meal_id=meal.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this logged food item?');" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove Entry">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fa-solid fa-clock-rotate-left fa-4x mb-3 opacity-25"></i>
+                <h5>No Meal Scans Recorded</h5>
+                <p class="px-5">Your complete log is empty. Visit the scanner to take a photo of your food, and after analysis, log it to build your history dashboard.</p>
+                <a href="{{ url_for('analysis.analyze_food') }}" class="btn btn-primary btn-glow mt-2"><i class="fa-solid fa-camera-retro me-2"></i>Analyze Food</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const selectAllHistory = document.getElementById("select-all-history");
+        const mealCheckboxesHistory = document.querySelectorAll(".meal-checkbox-history");
+        const bulkDeleteBtnHistory = document.getElementById("bulk-delete-btn-history");
+        const selectedCountHistory = document.getElementById("selected-count-history");
+
+        if (selectAllHistory) {
+            selectAllHistory.addEventListener("change", function() {
+                mealCheckboxesHistory.forEach(cb => {
+                    cb.checked = selectAllHistory.checked;
+                });
+                updateBulkDeleteVisibility();
+            });
+
+            mealCheckboxesHistory.forEach(cb => {
+                cb.addEventListener("change", function() {
+                    const allChecked = Array.from(mealCheckboxesHistory).every(c => c.checked);
+                    selectAllHistory.checked = allChecked;
+                    updateBulkDeleteVisibility();
+                });
+            });
+
+            function updateBulkDeleteVisibility() {
+                const checkedCount = Array.from(mealCheckboxesHistory).filter(c => c.checked).length;
+                selectedCountHistory.textContent = checkedCount;
+                if (checkedCount > 0) {
+                    bulkDeleteBtnHistory.classList.remove("d-none");
+                } else {
+                    bulkDeleteBtnHistory.classList.add("d-none");
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

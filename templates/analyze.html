@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Scan Food - CalorieIQ{% endblock %}
+{% block page_title %}AI Food Analysis{% endblock %}
+
+{% block content %}
+{% if not ready_to_save %}
+<!-- Upload Dropzone View -->
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card text-center p-5 relative-container">
+            <h4 class="mb-3 text-white"><i class="fa-solid fa-camera-retro text-primary me-2"></i>Analyze Meal Image</h4>
+            <p class="text-muted mb-4">Upload a photo of your meal. Our AI will automatically detect individual food items, estimate portion sizes, and calculate calories and macronutrients.</p>
+            
+            <form action="{{ url_for('analysis.analyze_food') }}" method="POST" enctype="multipart/form-data" id="upload-form" class="mt-4">
+                <div class="upload-dropzone" id="dropzone">
+                    <input type="file" name="food_image" id="food_image" accept="image/*" class="d-none" required>
+                    <i class="fa-solid fa-cloud-arrow-up dropzone-icon mb-3"></i>
+                    <h5>Drag & Drop Image Here</h5>
+                    <p class="text-muted small">or click to browse your files (PNG, JPG, JPEG, WEBP)</p>
+                    
+                    <!-- Preview Container -->
+                    <div id="preview-container" class="mt-3 d-none">
+                        <img id="image-preview" src="#" alt="Selected Image" class="img-fluid rounded border border-secondary shadow-sm" style="max-height: 250px;">
+                        <p class="text-success small mt-2" id="file-name"></p>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary btn-glow px-4 py-2" id="submit-btn" disabled>
+                        <i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analyze Image
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Loading Spinner Overlay -->
+            <div id="loading-overlay" class="d-none">
+                <div class="spinner-container">
+                    <div class="spinner-border text-primary" role="status" style="width: 3.5rem; height: 3.5rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h5 class="mt-3 text-white">Running AI Food Detection...</h5>
+                    <p class="text-muted small mb-0">Detecting food items & estimating nutrition split</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Prediction Results View -->
+<div class="row g-4 mb-4">
+    <!-- Image Display -->
+    <div class="col-lg-6">
+        <div class="glass-card text-center h-100">
+            <h5 class="card-title text-start mb-3"><i class="fa-regular fa-image text-primary me-2"></i>Annotated Scan</h5>
+            <div class="annotated-image-wrapper p-2 rounded bg-dark border border-secondary border-opacity-25 d-flex align-items-center justify-content-center h-85">
+                <img src="{{ url_for('static', filename='uploads/' + annotated_file) }}" alt="Annotated Food Image" class="img-fluid rounded shadow-sm" style="max-height: 420px; object-fit: contain;">
+            </div>
+            <div class="text-center mt-3 text-muted small">
+                <i class="fa-solid fa-circle-info me-1"></i> Bounding boxes show detected food locations
+            </div>
+        </div>
+    </div>
+    
+    <!-- Analysis Breakdown -->
+    <div class="col-lg-6">
+        <div class="glass-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h5 class="card-title mb-4"><i class="fa-solid fa-list-check text-success me-2"></i>Detection Results</h5>
+                
+                <!-- Detections List -->
+                <div class="detections-list mb-4">
+                    {% for det in detections %}
+                    <div class="detection-item p-3 mb-3 rounded border border-secondary border-opacity-25 bg-soft-light d-flex justify-content-between align-items-center">
+                        <div class="det-main">
+                            <h6 class="mb-1 text-white">{{ det.label }}</h6>
+                            <span class="badge bg-secondary me-2">{{ det.portion }}</span>
+                            <span class="text-muted small">Confidence: <strong>{{ det.confidence }}%</strong></span>
+                        </div>
+                        <div class="det-macros text-end">
+                            <span class="d-block text-primary fw-bold">{{ det.nutrition.calories }} kcal</span>
+                            <span class="small text-muted">
+                                P: <strong class="text-success">{{ det.nutrition.protein }}g</strong> | 
+                                C: <strong class="text-warning">{{ det.nutrition.carbs }}g</strong> | 
+                                F: <strong class="text-danger">{{ det.nutrition.fat }}g</strong>
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Combined Nutrition Summary -->
+                <div class="totals-panel p-3 mb-4 rounded bg-soft-primary border border-primary border-opacity-25">
+                    <h6 class="text-white border-bottom border-primary border-opacity-25 pb-2 mb-2"><i class="fa-solid fa-scale-balanced me-2"></i>Meal Nutrition Totals</h6>
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <span class="d-block small text-muted">Calories</span>
+                            <strong class="text-primary fs-5">{{ totals.calories }} kcal</strong>
+                        </div>
+                        <div class="col-2 col-offset-1">
+                            <span class="d-block small text-muted">Protein</span>
+                            <strong class="text-success">{{ totals.protein }}g</strong>
+                        </div>
+                        <div class="col-2">
+                            <span class="d-block small text-muted">Carbs</span>
+                            <strong class="text-warning">{{ totals.carbs }}g</strong>
+                        </div>
+                        <div class="col-2">
+                            <span class="d-block small text-muted">Fat</span>
+                            <strong class="text-danger">{{ totals.fat }}g</strong>
+                        </div>
+                        <div class="col-3">
+                            <span class="d-block small text-muted">Fiber</span>
+                            <strong class="text-info">{{ totals.fiber }}g</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Health Alerts -->
+                {% if alerts %}
+                <div class="health-alerts-panel mb-4">
+                    <h6 class="text-white mb-2"><i class="fa-solid fa-heart-pulse text-danger me-2"></i>Health Alerts</h6>
+                    {% for alert in alerts %}
+                    <div class="alert alert-custom-warning border-start border-4 border-{{ alert.type if alert.type != 'danger' else 'danger' }} p-3 mb-2 small bg-soft-dark text-muted">
+                        <div class="d-flex align-items-start">
+                            {% if alert.type == 'warning' or alert.type == 'danger' %}
+                                <i class="fa-solid fa-triangle-exclamation text-warning me-2 mt-1"></i>
+                            {% elif alert.type == 'success' %}
+                                <i class="fa-solid fa-circle-check text-success me-2 mt-1"></i>
+                            {% else %}
+                                <i class="fa-solid fa-circle-info text-info me-2 mt-1"></i>
+                            {% endif %}
+                            <div>
+                                <strong class="text-white">{{ alert.message }}</strong>
+                                <p class="mb-0 mt-1 small">{{ alert.details }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Actions -->
+            <div class="action-buttons-row pt-3 border-top border-secondary d-flex gap-3">
+                <form action="{{ url_for('analysis.save_meal') }}" method="POST" class="flex-grow-1">
+                    <button type="submit" class="btn btn-success w-100 py-2 btn-glow-success">
+                        <i class="fa-regular fa-bookmark me-2"></i>Log to History
+                    </button>
+                </form>
+                <a href="{{ url_for('analysis.analyze_food') }}" class="btn btn-outline-secondary px-4 py-2">
+                    <i class="fa-solid fa-rotate-left me-2"></i>Scan New
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const dropzone = document.getElementById("dropzone");
+        const fileInput = document.getElementById("food_image");
+        const previewContainer = document.getElementById("preview-container");
+        const imagePreview = document.getElementById("image-preview");
+        const fileName = document.getElementById("file-name");
+        const submitBtn = document.getElementById("submit-btn");
+        const uploadForm = document.getElementById("upload-form");
+        const loadingOverlay = document.getElementById("loading-overlay");
+        
+        if (dropzone) {
+            // Click to browse
+            dropzone.addEventListener("click", () => fileInput.click());
+            
+            // Drag and drop events
+            ["dragenter", "dragover"].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add("dragover");
+                }, false);
+            });
+            
+            ["dragleave", "drop"].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove("dragover");
+                }, false);
+            });
+            
+            dropzone.addEventListener("drop", (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    handleFiles(files[0]);
+                }
+            });
+            
+            fileInput.addEventListener("change", function() {
+                if (this.files.length > 0) {
+                    handleFiles(this.files[0]);
+                }
+            });
+            
+            function handleFiles(file) {
+                // Check if file is image
+                if (!file.type.startsWith("image/")) {
+                    alert("Please upload an image file.");
+                    return;
+                }
+                
+                fileName.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    previewContainer.classList.remove("d-none");
+                    submitBtn.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            // Show loading animation on submit
+            uploadForm.addEventListener("submit", function() {
+                loadingOverlay.classList.remove("d-none");
+                submitBtn.disabled = true;
+            });
+        }
+    });
+</script>
+{% endblock %}

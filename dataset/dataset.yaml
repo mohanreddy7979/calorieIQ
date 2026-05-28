@@ -1,0 +1,34 @@
+# YOLOv8 custom food detection dataset configuration
+path: M:\ML\dataset # dataset root dir
+train: train # train images (relative to path)
+val: val # val images (relative to path)
+
+# Classes
+names:
+  0: biryani
+  1: burger
+  2: butter_naan
+  3: chai
+  4: chapati
+  5: chole_bhature
+  6: dal
+  7: dal_makhani
+  8: dhokla
+  9: dosa
+  10: fried_rice
+  11: idli
+  12: jalebi
+  13: kaathi_rolls
+  14: kadai_paneer
+  15: kulfi
+  16: masala_dosa
+  17: momos
+  18: paani_puri
+  19: pakode
+  20: paneer curry
+  21: pav_bhaji
+  22: pizza
+  23: poha
+  24: rice
+  25: samosa
+  26: upma

@@ -1,0 +1,30 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python caching
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database
+calorie_tracker.db
+
+# Machine Learning weights & models
+*.pt
+*.h5
+models/food_classifier.h5
+
+# Local Uploads
+static/uploads/*
+!static/uploads/profile_pics/
+!static/uploads/profile_pics/.gitkeep
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+.idea/

@@ -1,0 +1,435 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - CalorieIQ{% endblock %}
+{% block page_title %}Nutritional Dashboard{% endblock %}
+
+{% block content %}
+<!-- Date Navigator Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-4">
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('dashboard.view_dashboard', date=prev_date_str) }}" class="btn btn-sm btn-outline-info border-info border-opacity-25 bg-soft-info py-2 px-3 rounded-3" title="Previous Day">
+                    <i class="fa-solid fa-chevron-left me-1"></i> Prev Day
+                </a>
+            </div>
+            
+            <div class="text-center">
+                <h4 class="mb-0 text-white fw-bold d-flex align-items-center justify-content-center gap-2">
+                    <i class="fa-regular fa-calendar-check text-info"></i>
+                    {% if is_today %}
+                        Today's Analysis
+                    {% else %}
+                        Analysis for {{ selected_date_formatted }}
+                    {% endif %}
+                </h4>
+                <span class="text-muted small fw-semibold">{{ selected_date_str }}</span>
+            </div>
+            
+            <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <label for="dashboard-date-picker" class="small text-muted mb-0 d-none d-sm-inline">Jump to:</label>
+                    <input type="date" id="dashboard-date-picker" class="form-control form-control-sm bg-dark text-white border-secondary border-opacity-50 rounded-3 py-1 px-2" value="{{ selected_date_str }}" style="width: 140px; cursor: pointer;">
+                </div>
+                <a href="{{ url_for('dashboard.view_dashboard', date=next_date_str) }}" class="btn btn-sm btn-outline-info border-info border-opacity-25 bg-soft-info py-2 px-3 rounded-3 {% if is_today %}disabled opacity-25{% endif %}" {% if is_today %}style="pointer-events: none;"{% endif %} title="Next Day">
+                    Next Day <i class="fa-solid fa-chevron-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Welcome & Quick Metrics Row -->
+<div class="row g-4 mb-4">
+    <!-- Calories Card -->
+    <div class="col-md-3">
+        <div class="glass-card metric-card card-calories">
+            <div class="card-metric-icon bg-soft-primary">
+                <i class="fa-solid fa-fire-flame-curved"></i>
+            </div>
+            <div class="card-metric-details">
+                <span class="metric-label">Calories Eaten</span>
+                <h3 class="metric-value">{{ today_totals.calories }} <span class="metric-unit">kcal</span></h3>
+                {% if bmi_data %}
+                <span class="metric-subtext">Target: {{ bmi_data.target_calories }} kcal</span>
+                {% else %}
+                <span class="metric-subtext"><a href="{{ url_for('bmi.view_bmi') }}" class="accent-link">Set target</a></span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Protein Card -->
+    <div class="col-md-3">
+        <div class="glass-card metric-card card-protein">
+            <div class="card-metric-icon bg-soft-success">
+                <i class="fa-solid fa-egg"></i>
+            </div>
+            <div class="card-metric-details">
+                <span class="metric-label">Protein Intake</span>
+                <h3 class="metric-value">{{ today_totals.protein }} <span class="metric-unit">g</span></h3>
+                {% if bmi_data %}
+                <span class="metric-subtext">Target: {{ bmi_data.target_protein }} g</span>
+                {% else %}
+                <span class="metric-subtext">Build muscle</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Carbs Card -->
+    <div class="col-md-3">
+        <div class="glass-card metric-card card-carbs">
+            <div class="card-metric-icon bg-soft-warning">
+                <i class="fa-solid fa-wheat-awn"></i>
+            </div>
+            <div class="card-metric-details">
+                <span class="metric-label">Carbohydrates</span>
+                <h3 class="metric-value">{{ today_totals.carbs }} <span class="metric-unit">g</span></h3>
+                {% if bmi_data %}
+                <span class="metric-subtext">Target: {{ bmi_data.target_carbs }} g</span>
+                {% else %}
+                <span class="metric-subtext">Energy source</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Fat Card -->
+    <div class="col-md-3">
+        <div class="glass-card metric-card card-fat">
+            <div class="card-metric-icon bg-soft-danger">
+                <i class="fa-solid fa-oil-can"></i>
+            </div>
+            <div class="card-metric-details">
+                <span class="metric-label">Fats & Lipids</span>
+                <h3 class="metric-value">{{ today_totals.fat }} <span class="metric-unit">g</span></h3>
+                {% if bmi_data %}
+                <span class="metric-subtext">Target: {{ bmi_data.target_fat }} g</span>
+                {% else %}
+                <span class="metric-subtext">Healthy fats</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Main Progress Circle / Bar Panel -->
+    <div class="col-lg-8">
+        <div class="glass-card h-100">
+            <h4 class="card-title mb-4"><i class="fa-solid fa-chart-line text-primary me-2"></i>Daily Budget Progress</h4>
+            
+            <div class="row align-items-center">
+                <div class="col-md-5 text-center mb-4 mb-md-0">
+                    <div class="progress-ring-container">
+                        <!-- Custom Gauge for Calorie Progress -->
+                        <div class="gauge-center">
+                            <span class="gauge-number">{{ today_totals.calories }}</span>
+                            <span class="gauge-label">kcal eaten</span>
+                        </div>
+                        <canvas id="gaugeCanvas" width="180" height="180"></canvas>
+                    </div>
+                </div>
+                
+                <div class="col-md-7">
+                    {% if bmi_data %}
+                        {% set pct = ((today_totals.calories / bmi_data.target_calories) * 100)|round|int %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="progress-info-label">Daily Budget Consumed</span>
+                            <span class="progress-info-val fw-bold">{{ pct }}%</span>
+                        </div>
+                        <div class="progress mb-4 custom-progress-bar" style="height: 12px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ pct if pct <= 100 else 100 }}%" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        
+                        <div class="budget-status-tip">
+                            {% if today_totals.calories == 0 %}
+                                <p class="mb-0 text-muted"><i class="fa-regular fa-lightbulb me-2 text-warning"></i>You haven't logged any meals today. Use <strong>Scan Food</strong> to take a photo of your meal!</p>
+                            {% elif today_totals.calories > bmi_data.target_calories %}
+                                <p class="mb-0 text-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>You have exceeded your daily budget by {{ (today_totals.calories - bmi_data.target_calories)|round(1) }} kcal today. Consider balancing with lighter meals.</p>
+                            {% else %}
+                                <p class="mb-0 text-success"><i class="fa-regular fa-circle-check me-2"></i>You are on track! You have {{ (bmi_data.target_calories - today_totals.calories)|round(1) }} kcal remaining for the day.</p>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="profile-setup-cta text-center p-3">
+                            <p class="text-muted">Set up your height and weight in the BMI calculator to generate personalized daily calorie and macro targets.</p>
+                            <a href="{{ url_for('bmi.view_bmi') }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-gears me-2"></i>Configure Targets</a>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row mt-4 pt-2 border-top border-secondary">
+                        <div class="col-6">
+                            <div class="metric-mini">
+                                <span class="mini-label">Fiber Intake</span>
+                                <span class="mini-value">{{ today_totals.fiber }} g</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="metric-mini">
+                                <span class="mini-label">Total Volume</span>
+                                <span class="mini-value">{{ today_meals|length }} Items logged</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Macro Ratios Chart -->
+    <div class="col-lg-4">
+        <div class="glass-card h-100 text-center">
+            <h4 class="card-title text-start mb-4"><i class="fa-solid fa-chart-pie text-success me-2"></i>Macro Distribution</h4>
+            <div class="chart-wrapper" style="position: relative; height: 180px; margin: auto;">
+                {% if today_totals.protein > 0 or today_totals.carbs > 0 or today_totals.fat > 0 %}
+                <canvas id="macroChart"></canvas>
+                {% else %}
+                <div class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
+                    <i class="fa-solid fa-chart-pie fa-3x mb-3 opacity-25"></i>
+                    <span>No food logged today</span>
+                </div>
+                {% endif %}
+            </div>
+            {% if today_totals.protein > 0 or today_totals.carbs > 0 or today_totals.fat > 0 %}
+            <div class="macro-chart-labels mt-3 row">
+                <div class="col-4">
+                    <span class="badge bg-success w-100">Protein: {{ macro_pct.protein }}%</span>
+                </div>
+                <div class="col-4">
+                    <span class="badge bg-warning w-100 text-dark">Carbs: {{ macro_pct.carbs }}%</span>
+                </div>
+                <div class="col-4">
+                    <span class="badge bg-danger w-100">Fat: {{ macro_pct.fat }}%</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Today's Logged Meals -->
+    <div class="col-lg-8">
+        <div class="glass-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="card-title mb-0"><i class="fa-solid fa-utensils text-warning me-2"></i>Today's Logged Meals</h4>
+                <a href="{{ url_for('analysis.analyze_food') }}" class="btn btn-sm btn-primary btn-glow"><i class="fa-solid fa-plus me-1"></i>Scan Meal</a>
+            </div>
+            
+            {% if today_meals %}
+            <form action="{{ url_for('dashboard.delete_multiple_meals') }}" method="POST" id="bulk-delete-form-dashboard" onsubmit="return confirm('Are you sure you want to remove all selected logged items?');">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button type="submit" class="btn btn-sm btn-danger d-none" id="bulk-delete-btn-dashboard">
+                        <i class="fa-regular fa-trash-can me-1"></i>Delete Selected (<span id="selected-count-dashboard">0</span>)
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover table-striped-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="select-all-dashboard">
+                                </th>
+                                <th>Food Item</th>
+                                <th>Portion</th>
+                                <th>Calories</th>
+                                <th>Protein</th>
+                                <th>Carbs</th>
+                                <th>Fat</th>
+                                <th>Fiber</th>
+                                <th>Logged At</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for meal in today_meals %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="meal_ids" value="{{ meal.id }}" class="form-check-input meal-checkbox-dashboard">
+                                </td>
+                                <td><strong class="text-white">{{ meal.food_name }}</strong></td>
+                                <td><span class="badge bg-secondary">{{ meal.portion_size }}</span></td>
+                                <td><span class="text-primary fw-bold">{{ meal.calories }} kcal</span></td>
+                                <td class="text-success">{{ meal.protein }}g</td>
+                                <td class="text-warning">{{ meal.carbs }}g</td>
+                                <td class="text-danger">{{ meal.fat }}g</td>
+                                <td>{{ meal.fiber }}g</td>
+                                <td class="text-muted small">{{ meal.date_str }}</td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('dashboard.delete_meal', meal_id=meal.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this logged food item?');" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove Entry">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fa-solid fa-mug-hot fa-3x mb-3 opacity-25"></i>
+                <p>No meals registered for today yet.</p>
+                <a href="{{ url_for('analysis.analyze_food') }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-camera-retro me-2"></i>Scan Food Image</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- BMI Goal Summary Panel -->
+    <div class="col-lg-4">
+        <div class="glass-card h-100">
+            <h4 class="card-title mb-4"><i class="fa-solid fa-dumbbell text-info me-2"></i>Goal & BMI Overview</h4>
+            
+            {% if bmi_data %}
+            <div class="bmi-summary-badge text-center p-3 mb-4 rounded bg-soft-info border border-info border-opacity-25">
+                <span class="d-block text-muted small">Your BMI (Body Mass Index)</span>
+                <span class="fs-2 fw-bold text-white">{{ bmi_data.bmi }}</span>
+                <span class="badge bg-info d-inline-block ms-2 px-3 py-1 font-weight-bold" style="font-size: 0.9rem;">{{ bmi_data.category }}</span>
+            </div>
+            
+            <div class="goal-details-list">
+                <div class="d-flex justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                    <span class="text-muted">Active Goal</span>
+                    <strong class="text-white">{{ bmi_data.chosen_goal.replace('_', ' ').title() }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                    <span class="text-muted">Target Calories</span>
+                    <strong class="text-primary">{{ bmi_data.target_calories }} kcal</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                    <span class="text-muted">Daily BMR</span>
+                    <span class="text-white">{{ bmi_data.bmr }} kcal</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Maintenance TDEE</span>
+                    <span class="text-white">{{ bmi_data.tdee }} kcal</span>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{{ url_for('bmi.view_bmi') }}" class="btn btn-outline-info btn-sm w-100"><i class="fa-solid fa-sliders me-2"></i>Adjust Targets / Weight Goal</a>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fa-solid fa-heart-pulse fa-3x mb-3 opacity-25"></i>
+                <p>No health profile found.</p>
+                <a href="{{ url_for('bmi.view_bmi') }}" class="btn btn-outline-info btn-sm"><i class="fa-solid fa-weight-scale me-2"></i>Calculate BMI</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // --- 1. Calorie Progress Ring ---
+        {% if bmi_data %}
+        const canvas = document.getElementById("gaugeCanvas");
+        if (canvas) {
+            const ctx = canvas.getContext("2d");
+            const x = canvas.width / 2;
+            const y = canvas.height / 2;
+            const radius = 75;
+            
+            const eaten = {{ today_totals.calories }};
+            const target = {{ bmi_data.target_calories }};
+            const pct = Math.min(1.0, eaten / target);
+            
+            // Draw background track
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+            ctx.lineWidth = 14;
+            ctx.stroke();
+            
+            // Draw active segment
+            if (pct > 0) {
+                ctx.beginPath();
+                // Start from top (-90 degrees / -0.5 * Math.PI)
+                ctx.arc(x, y, radius, -0.5 * Math.PI, (-0.5 + pct * 2) * Math.PI);
+                ctx.strokeStyle = eaten > target ? "#f43f5e" : "#10b981"; // Red if exceeded, else emerald green
+                ctx.lineWidth = 14;
+                ctx.lineCap = "round";
+                ctx.stroke();
+            }
+        }
+        {% endif %}
+
+        // --- 2. Macro Doughnut Chart ---
+        const macroCanvas = document.getElementById("macroChart");
+        if (macroCanvas) {
+            const ctx = macroCanvas.getContext("2d");
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Protein (g)', 'Carbs (g)', 'Fat (g)'],
+                    datasets: [{
+                        data: [{{ today_totals.protein }}, {{ today_totals.carbs }}, {{ today_totals.fat }}],
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    cutout: '75%',
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // --- 3. Bulk Delete Selection ---
+        const selectAllDashboard = document.getElementById("select-all-dashboard");
+        const mealCheckboxesDashboard = document.querySelectorAll(".meal-checkbox-dashboard");
+        const bulkDeleteBtnDashboard = document.getElementById("bulk-delete-btn-dashboard");
+        const selectedCountDashboard = document.getElementById("selected-count-dashboard");
+
+        if (selectAllDashboard) {
+            selectAllDashboard.addEventListener("change", function() {
+                mealCheckboxesDashboard.forEach(cb => {
+                    cb.checked = selectAllDashboard.checked;
+                });
+                updateBulkDeleteVisibility();
+            });
+
+            mealCheckboxesDashboard.forEach(cb => {
+                cb.addEventListener("change", function() {
+                    const allChecked = Array.from(mealCheckboxesDashboard).every(c => c.checked);
+                    selectAllDashboard.checked = allChecked;
+                    updateBulkDeleteVisibility();
+                });
+            });
+
+            function updateBulkDeleteVisibility() {
+                const checkedCount = Array.from(mealCheckboxesDashboard).filter(c => c.checked).length;
+                selectedCountDashboard.textContent = checkedCount;
+                if (checkedCount > 0) {
+                    bulkDeleteBtnDashboard.classList.remove("d-none");
+                } else {
+                    bulkDeleteBtnDashboard.classList.add("d-none");
+                }
+            }
+        }
+
+        // --- 4. Date Picker Navigation ---
+        const datePicker = document.getElementById("dashboard-date-picker");
+        if (datePicker) {
+            datePicker.addEventListener("change", function() {
+                window.location.href = "{{ url_for('dashboard.view_dashboard') }}?date=" + this.value;
+            });
+        }
+    });
+</script>
+{% endblock %}
