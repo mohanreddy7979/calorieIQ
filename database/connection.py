@@ -52,7 +52,10 @@ def get_db_connection():
 def init_db():
     conn = get_db_connection()
     is_sqlite = type(conn).__module__ == 'sqlite3'
-    cursor = conn.cursor()
+    if is_sqlite:
+        cursor = conn.cursor()
+    else:
+        cursor = conn.cursor(buffered=True)
     
     print(f"Initializing database. Database Engine: {'SQLite' if is_sqlite else 'MySQL'}")
     
@@ -189,7 +192,7 @@ def execute_query(query, params=(), fetch=False, fetchone=False, commit=True):
         # Translate placeholder syntax from MySQL (%s) to SQLite (?)
         query = query.replace('%s', '?')
     else:
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         
     try:
         cursor.execute(query, params)

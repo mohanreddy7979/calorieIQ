@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalorieIQ — Project Presentation</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --primary: #10b981; /* Emerald Green */
+            --primary-glow: rgba(16, 185, 129, 0.4);
+            --secondary: #38bdf8; /* Sky Blue */
+            --secondary-glow: rgba(56, 189, 248, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --accent-red: #ef4444;
+            --transition-speed: 0.5s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        /* Abstract Background Glows */
+        .bg-glow-1 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary-glow) 0%, rgba(0,0,0,0) 70%);
+            top: -100px;
+            left: -100px;
+            z-index: 0;
+            pointer-events: none;
+            filter: blur(80px);
+            animation: float 20s infinite alternate;
+        }
+
+        .bg-glow-2 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--secondary-glow) 0%, rgba(0,0,0,0) 70%);
+            bottom: -150px;
+            right: -150px;
+            z-index: 0;
+            pointer-events: none;
+            filter: blur(100px);
+            animation: float 25s infinite alternate-reverse;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 30px) scale(1.1); }
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        /* Deck Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 60px;
+            z-index: 5;
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span.badge {
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            padding: 2px 8px;
+            border-radius: 20px;
+            -webkit-text-fill-color: var(--text-muted);
+        }
+
+        .slide-counter {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            padding: 4px 12px;
+            border-radius: 8px;
+        }
+
+        /* Main Presentation Container */
+        .presentation-deck {
+            flex-grow: 1;
+            position: relative;
+            margin: 0 60px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Individual Slides */
+        .slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            max-width: 1100px;
+            max-height: 580px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            backdrop-filter: blur(16px);
+            padding: 50px 60px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            opacity: 0;
+            transform: translateX(100px) scale(0.95);
+            pointer-events: none;
+            transition: opacity var(--transition-speed) cubic-bezier(0.25, 1, 0.5, 1),
+                        transform var(--transition-speed) cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+            pointer-events: all;
+            z-index: 2;
+        }
+
+        .slide.prev {
+            opacity: 0;
+            transform: translateX(-100px) scale(0.95);
+            z-index: 1;
+        }
+
+        /* Slide Content Typography */
+        .slide-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 12px;
+        }
+
+        .slide-title i {
+            color: var(--primary);
+        }
+
+        .slide-body {
+            flex-grow: 1;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .slide-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Custom components inside slides */
+        .highlight-text {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .accent-color {
+            color: var(--primary);
+        }
+
+        .accent-sky {
+            color: var(--secondary);
+        }
+
+        ul.points-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        ul.points-list li {
+            position: relative;
+            padding-left: 28px;
+            transition: transform 0.2s ease;
+        }
+
+        ul.points-list li:hover {
+            transform: translateX(5px);
+        }
+
+        ul.points-list li::before {
+            content: "✦";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        ul.points-list li.sky-bullet::before {
+            color: var(--secondary);
+        }
+
+        /* Title Slide Custom styling */
+        .slide-title-page {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            gap: 20px;
+        }
+
+        .title-huge {
+            font-family: 'Outfit', sans-serif;
+            font-size: 4.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+            filter: drop-shadow(0 0 20px rgba(16, 185, 129, 0.2));
+            animation: textGlow 4s infinite alternate;
+        }
+
+        @keyframes textGlow {
+            0% { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.2)); }
+            100% { filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.4)); }
+        }
+
+        .subtitle-page {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            font-weight: 300;
+        }
+
+        .title-meta {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            display: flex;
+            gap: 20px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-glass);
+            padding-top: 20px;
+            width: 60%;
+            justify-content: center;
+        }
+
+        /* Metric Cards */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.05);
+            transform: translateY(-5px);
+        }
+
+        .metric-card.sky:hover {
+            border-color: var(--secondary);
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .metric-number {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Flow Architecture Grid */
+        .architecture-flow {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .arch-node {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .arch-node.highlight {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.04);
+        }
+
+        .arch-node-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .arch-node-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Code Block Styling */
+        pre.code-snippet {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 18px;
+            color: #38bdf8;
+            overflow-x: auto;
+            max-width: 100%;
+            text-align: left;
+        }
+
+        /* Footer Controls */
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 30px 60px;
+            z-index: 5;
+        }
+
+        .controls-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 15px;
+        }
+
+        .controls-info span {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border-glass);
+            font-family: monospace;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            transform: scale(1.05);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <header>
+        <div class="logo">
+            🥗 CalorieIQ <span class="badge">Project Pitch</span>
+        </div>
+        <div class="slide-counter" id="slideCounter">1 / 10</div>
+    </header>
+
+    <main class="presentation-deck">
+
+        <!-- Slide 1: Title Slide -->
+        <div class="slide active">
+            <div class="slide-title-page">
+                <div class="title-huge">CalorieIQ</div>
+                <div class="subtitle-page">Deep Learning & Vision-Based Nutritional Tracking System</div>
+                
+                <div class="title-meta">
+                    <div><strong>Technology:</strong> Python • Flask • Keras • YOLOv8 • SQL</div>
+                    <div>•</div>
+                    <div><strong>Accuracy:</strong> 99.05% Validation Accuracy</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Core Problem -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>⚠️ The Dietary Tracking Dilemma</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Cognitive Friction:</span> Manual logging requires users to search massive text databases, input portion weights, and log meals multi-step.</li>
+                        <li><span class="highlight-text">Portion Bias:</span> Active health trackers routinely underestimate meal sizes by up to <span class="accent-color">50%</span>, skewing caloric tracking.</li>
+                        <li><span class="highlight-text">Adherence Failure:</span> Surveys indicate over <span class="accent-color">80%</span> of users abandon tracking software within 30 days due to operational fatigue.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <div class="metrics-grid" style="grid-template-columns: 1fr;">
+                        <div class="metric-card" style="border-color: var(--accent-red); background: rgba(239, 68, 68, 0.05);">
+                            <div class="metric-number" style="color: var(--accent-red);">80%</div>
+                            <div class="metric-label">App Abandonment in Month 1</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-number">30-50%</div>
+                            <div class="metric-label">Portion Size Underestimation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: The Proposed Solution -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>💡 The CalorieIQ Approach</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <p style="margin-bottom: 20px;">CalorieIQ simplifies food logging by shifting the process from manual data entry to a single image upload. Its visual inference pipeline works in seconds:</p>
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Scan:</span> User uploads or drops a photo of their meal.</li>
+                        <li><span class="highlight-text">Analyze:</span> The system detects boundaries, cropping, and isolating the main dish.</li>
+                        <li><span class="highlight-text">Estimate:</span> Portions are scaled as Small, Medium, or Large based on image volume metrics.</li>
+                        <li><span class="highlight-text">Log:</span> Scaled macros are written directly to database logs with a single click.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <div class="metrics-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="metric-card" style="grid-column: span 2;">
+                            <div class="metric-number">1 Click</div>
+                            <div class="metric-label">Total Operation Time</div>
+                        </div>
+                        <div class="metric-card sky">
+                            <div class="metric-number">99.0%</div>
+                            <div class="metric-label">Inference Accuracy</div>
+                        </div>
+                        <div class="metric-card sky">
+                            <div class="metric-number">Zero</div>
+                            <div class="metric-label">Pre-config Needed</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: System Architecture -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>🏗️ System Architecture</span>
+            </div>
+            <div class="slide-body" style="flex-direction: column; justify-content: center;">
+                <p style="text-align: center; margin-bottom: 30px;">A secure, modular, Model-View-Controller framework containing isolated processing layers:</p>
+                <div class="architecture-flow">
+                    <div class="arch-node">
+                        <div class="arch-node-title">1. Client Layer</div>
+                        <div class="arch-node-desc">Glassmorphism UI, drag-and-drop dashboard tracker, CSS animations</div>
+                    </div>
+                    <div class="arch-node highlight">
+                        <div class="arch-node-title">2. Controller Layer</div>
+                        <div class="arch-node-desc">Flask Blueprints (Auth, Analysis, Dashboard, BMI)</div>
+                    </div>
+                    <div class="arch-node highlight">
+                        <div class="arch-node-title">3. Model Inference</div>
+                        <div class="arch-node-desc">YOLOv8 bounding proposal and custom MobileNetV2 CNN classifier</div>
+                    </div>
+                    <div class="arch-node">
+                        <div class="arch-node-title">4. Persistence</div>
+                        <div class="arch-node-desc">connection.py wrapper with automatic SQLite/MySQL fallback</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Visual Detection Pipeline -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>🧠 Visual Detection & Focal Focus</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <ul class="points-list">
+                        <li><span class="highlight-text">YOLOv8 Nano Support:</span> Leverages pre-trained weights for COCO category classes (sandwich, pizza, apple, cake, orange).</li>
+                        <li><span class="highlight-text">OpenCV Contours:</span> Integrates a fall-back segmenter utilizing Gaussian Blur & Adaptive Threshold filters to isolate plates.</li>
+                        <li><span class="highlight-text">Main Dish Focus:</span> Extractor isolates the <span class="accent-color">largest bounding box candidate</span>, filtering out background clutter.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <pre class="code-snippet">
+# Isolate single largest box
+if bboxes:
+    main_item = max(
+        bboxes, 
+        key=lambda x: (
+            (x["box"][2] - x["box"][0]) * 
+            (x["box"][3] - x["box"][1])
+        )
+    )
+    bboxes = [main_item]</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Granular CNN Classification -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>🔬 MobileNetV2 Transfer Learning</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Architecture:</span> Uses pre-trained MobileNetV2. Freezes base weights; top 30 layers remain trainable for fine-grained food classification.</li>
+                        <li><span class="highlight-text">Regularization:</span> Includes Global Average Pooling, a 128-neuron dense layer, and a 20% Dropout rate.</li>
+                        <li><span class="highlight-text">HSV Fallback:</span> Employs custom aspect ratio and HSV saturation mapping for low-compute fallback runs.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <div class="metrics-grid">
+                        <div class="metric-card" style="grid-column: span 3; background: rgba(16, 185, 129, 0.05); border-color: var(--primary);">
+                            <div class="metric-number">99.05%</div>
+                            <div class="metric-label">Validation Accuracy</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-number" style="font-size: 1.8rem;">0.0348</div>
+                            <div class="metric-label">Val Loss</div>
+                        </div>
+                        <div class="metric-card sky">
+                            <div class="metric-number" style="font-size: 1.8rem;">10</div>
+                            <div class="metric-label">Epochs</div>
+                        </div>
+                        <div class="metric-card sky">
+                            <div class="metric-number" style="font-size: 1.8rem;">32</div>
+                            <div class="metric-label">Batch Size</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Portion Scaling & Warnings -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>⚖️ Portion Scale Factors & Insights</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <p style="margin-bottom: 12px;">Portion volume is calculated by the bounding box size relative to the canvas size:</p>
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Small Portion (0.75x):</span> Box ratio &lt; 8% of the image.</li>
+                        <li><span class="highlight-text">Medium Portion (1.00x):</span> Box ratio between 8% and 22%.</li>
+                        <li><span class="highlight-text">Large Portion (1.50x):</span> Box ratio &gt; 22% of the image.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 12px; padding: 20px;">
+                        <div style="font-weight: 600; color: var(--text-main); margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                            ⚠️ Macronutrient Warning System
+                        </div>
+                        <p style="font-size: 0.95rem; color: var(--text-muted);">
+                            If the classified food exceeds safe macronutrient limits, the visual analyzer flags high-carb, high-fat, or high-calorie notifications on the user dashboard.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Goal Management & MSJ Targets -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>📊 BMI & Mifflin-St Jeor Budgeting</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Mifflin-St Jeor:</span> Computes resting BMR and multiplies by activity modifiers for TDEE target calorie ceilings.</li>
+                        <li><span class="highlight-text">Goal Targets:</span> Adjusts calorie budgets for weight loss, maintenance, or muscle gain.</li>
+                        <li><span class="highlight-text">High-Protein:</span> Enforces a weight-based protein target of <span class="accent-sky">2.0g per kg of body weight</span> daily.</li>
+                    </ul>
+                </div>
+                <div class="slide-column">
+                    <pre class="code-snippet" style="color: #10b981;">
+# Mifflin-St Jeor Formula
+if gender == 'male':
+    bmr = 10 * weight + 6.25 * height - 5 * age + 5
+else:
+    bmr = 10 * weight + 6.25 * height - 5 * age - 161
+
+tdee = bmr * activity_multiplier
+protein_target = weight * 2.0</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Technical Highlights -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>⚡ Technical Highlights</span>
+            </div>
+            <div class="slide-body" style="grid-template-columns: 1fr 1fr; display: grid; gap: 30px;">
+                <div class="slide-column">
+                    <h4 class="highlight-text" style="margin-bottom: 10px;">💾 Dual-Engine Database Fallback</h4>
+                    <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">
+                        Zero configuration. Automatically connects to MySQL database if configured, with a seamless fallback to SQLite file database if host credentials are absent or fail.
+                    </p>
+                </div>
+                <div class="slide-column">
+                    <h4 class="highlight-text" style="margin-bottom: 10px;">🛡️ Profile Cache Busting & Hashing</h4>
+                    <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">
+                        Uses Scrypt-based hashing for user credential security. Incorporates timestamp query suffixes to profile image paths to override browser caching for immediate UI updates.
+                    </p>
+                </div>
+                <div class="slide-column">
+                    <h4 class="highlight-text" style="margin-bottom: 10px;">🗑️ Bulk History Management</h4>
+                    <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">
+                        Multi-selection table rows and float-activated batch deletion button allow users to clear multiple meal logs at once.
+                    </p>
+                </div>
+                <div class="slide-column">
+                    <h4 class="highlight-text" style="margin-bottom: 10px;">🌱 Auto-Seeding Database</h4>
+                    <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">
+                        Standardized CSV ingestion pipeline updates baseline reference tables with Indian cuisine options (biryani, dosa, idli) during initial run.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Summary & Future Scope -->
+        <div class="slide">
+            <div class="slide-title">
+                <span>🚀 Summary & Future Roadmap</span>
+            </div>
+            <div class="slide-body">
+                <div class="slide-column">
+                    <ul class="points-list">
+                        <li><span class="highlight-text">Completed Goal:</span> Built an AI nutritional analyzer achieving 99.05% accuracy, featuring automated portion sizing, custom calorie budgeting, and a responsive interface.</li>
+                        <li><span class="highlight-text">Multi-Dish Logging:</span> Upgrade YOLOv8 class detections to identify and segment multiple items on a single plate (e.g. Chapati and Dal in one dish).</li>
+                        <li><span class="highlight-text">TFLite Mobile App:</span> Export classifier weights to TFLite for local mobile edge inference.</li>
+                    </ul>
+                </div>
+                <div class="slide-column" style="text-align: center;">
+                    <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(56, 189, 248, 0.1)); border: 1px dashed var(--primary); padding: 30px; border-radius: 20px;">
+                        <h3 class="highlight-text" style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; margin-bottom: 10px;">Thank You</h3>
+                        <p style="color: var(--text-muted);">CalorieIQ — Visual Nutritional Tracking System</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer>
+        <div class="controls-info">
+            Use <span>←</span> <span>→</span> or <span>Space</span> to navigate.
+        </div>
+        <div class="nav-buttons">
+            <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)" disabled>◀</button>
+            <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">▶</button>
+        </div>
+    </footer>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const progressBar = document.getElementById('progressBar');
+        const slideCounter = document.getElementById('slideCounter');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        function updateSlide() {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+
+            // Update Counter
+            slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+            // Update Progress Bar
+            const percent = ((currentSlide + 1) / totalSlides) * 100;
+            progressBar.style.width = `${percent}%`;
+
+            // Update Button States
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+
+        function changeSlide(direction) {
+            currentSlide += direction;
+            if (currentSlide < 0) currentSlide = 0;
+            if (currentSlide >= totalSlides) currentSlide = totalSlides - 1;
+            updateSlide();
+        }
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+                if (currentSlide < totalSlides - 1) {
+                    changeSlide(1);
+                }
+            } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+                if (currentSlide > 0) {
+                    changeSlide(-1);
+                }
+            }
+        });
+
+        // Initialize progress
+        updateSlide();
+    </script>
+</body>
+</html>

@@ -32,6 +32,7 @@
 
 ### 4. 🗄️ Dual-Engine Database Fallback
 * Automatically initiates local SQLite database connections (`calorie_tracker.db`) when local MySQL servers are offline or environment variables are not found—requiring **zero configurations** to run out of the box.
+* **MySQL Cursor Buffering**: Utilizes buffered cursors (`buffered=True`) on MySQL connections to prevent cursor synchronization issues (such as "Unread result found" exceptions) during concurrent or rapid database calls.
 
 ### 5. 🗑️ Bulk History Management
 * Allows users to delete dietary records individually or select multiple records using a master checkbox to batch-delete records via a dynamic floating deletion button.
@@ -83,6 +84,8 @@ CalorieIQ/
 ├── nutrition.csv               # Calorie & nutrient reference dataset
 ├── requirements.txt            # Python dependencies
 ├── guide_me.md                 # Detailed step-by-step user onboarding & developer guide
+├── project_report.md           # Comprehensive academic and technical project report
+├── presentation.html           # Interactive HTML slide deck for project presentation
 └── README.md                   # Installation & setup guide
 ```
 
@@ -129,6 +132,51 @@ Once running, navigate to:
 4. **Track History**: Check the **Dashboard** and **Meal History** logs to view or bulk-manage meal entries.
 
 For an extensive step-by-step guide with diagrams and deep-dive explanations, check out [guide_me.md](file:///m:/ML/guide_me.md).
+
+---
+
+## 🗄️ Database Inspection
+
+CalorieIQ supports both SQLite (default) and MySQL. Here is how you can inspect the database tables and logged data:
+
+### Option A: Inspecting the Default SQLite Database (`calorie_tracker.db`)
+
+If you are running the application with zero configuration, the database is stored in a local SQLite file named `calorie_tracker.db` in the project root.
+
+1. **Using SQLite Command Line Tool**:
+   Open a terminal in the project root and run:
+   ```bash
+   sqlite3 calorie_tracker.db
+   ```
+   Once in the SQLite prompt, you can run:
+   * `.tables` — List all tables (`users`, `meal_history`, `nutrition`).
+   * `SELECT * FROM users;` — View registered users.
+   * `SELECT * FROM meal_history;` — View logged food entries.
+   * `.exit` — Exit the prompt.
+
+2. **Using a Visual Editor (Recommended)**:
+   * Install the **SQLite Viewer** or **SQLite3 Editor** extension in VS Code to click and open `calorie_tracker.db` directly inside your editor.
+   * Alternatively, use **DB Browser for SQLite** (a lightweight GUI tool) to browse tables and execute SQL queries visually.
+
+### Option B: Inspecting the MySQL Database
+
+If you have configured MySQL environment variables (`DB_HOST`, etc.):
+
+1. **Using MySQL Command Line**:
+   ```bash
+   mysql -u root -p
+   ```
+   After entering your password, execute:
+   ```sql
+   USE calorie_tracker;
+   SHOW TABLES;
+   SELECT * FROM meal_history;
+   ```
+2. **Using a MySQL GUI Application (e.g., MySQL Workbench, DBeaver, phpMyAdmin)**:
+   * **Connect to Server**: Open MySQL Workbench. Click the `+` icon to add a new connection or select an existing connection (e.g., Connection Name: `CalorieIQ`, Host: `127.0.0.1`, Port: `3306`, Username: `root`).
+   * **Select Database**: In the left-hand **Navigator** sidebar under the **Schemas** tab, double-click `calorie_tracker` to select it.
+   * **Browse Tables**: Expand the `Tables` folder to see `users`, `meal_history`, and `nutrition`.
+   * **View Data**: Right-click on any table (e.g., `meal_history`) and select **Select Rows - Limit 1000** to display all logged meal items, portion multipliers, and daily targets directly in the results grid.
 
 ---
 

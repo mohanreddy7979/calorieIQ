@@ -16,6 +16,7 @@ Welcome to the **CalorieIQ** onboarding and technical reference manual. This gui
    - [App Initialization & Database Fallback](#app-initialization--database-fallback)
    - [File Routing & Blueprints](#file-routing--blueprints)
    - [Nutrition Reference Database](#nutrition-reference-database)
+   - [Academic & Presentation Resources](#academic--presentation-resources)
 4. [🧠 Machine Learning Training Pipelines](#-machine-learning-training-pipelines)
    - [MobileNetV2 CNN Image Classification](#mobilenetv2-cnn-image-classification)
    - [YOLOv8 Object Detection](#yolov8-object-detection)
@@ -132,6 +133,8 @@ During start, `database/connection.py` checks for environment variables:
 * If `DB_HOST`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` are defined, it connects to a **MySQL** server.
 * If any of those variables are missing, or connection attempts fail, it logs a warning and seamlessly binds to local **SQLite** (`calorie_tracker.db`).
 
+*Note for MySQL connections:* The database wrapper utilizes buffered cursors (`buffered=True`) on MySQL connections to prevent "Unread result found" exceptions when multiple queries are executed sequentially.
+
 ### File Routing & Blueprints
 * **`routes/auth.py`**: Handles user creation, password changes (hashing is secured via `scrypt`), and profile photo uploads.
 * **`routes/dashboard.py`**: Aggregates daily nutrient intake sums, compares them to target goals, and exposes the bulk meal deletion endpoints.
@@ -140,6 +143,11 @@ During start, `database/connection.py` checks for environment variables:
 
 ### Nutrition Reference Database
 `nutrition.csv` acts as the seed data. It contains macronutrients (Calories, Protein, Carbs, Fat, Fiber) per standard serving (100g) for 37+ food categories, including traditional foods like *Dosa, Idli, Biryani, Chapati, Poha, Upma, Paneer Curry, Dal, Butter Naan*, etc. These values are automatically loaded into the database during initialization.
+
+### Academic & Presentation Resources
+To assist with project presentations and academic evaluations, the following files are available in the project root:
+* **`project_report.md`**: A comprehensive academic/technical report describing the architecture, model parameters, portion size scale formulas, database connection fallback, and testing results.
+* **`presentation.html`**: A fully styled, responsive, dark-themed HTML slide deck. Open this file in any web browser to run a structured project presentation of CalorieIQ's features and technical details.
 
 ---
 
@@ -183,6 +191,10 @@ To support custom detection boxes, CalorieIQ generates custom scripts and config
 > [!IMPORTANT]
 > **Issue**: MySQL Connection Refused.
 > **Solution**: Ensure your MySQL Server service is running. If not using MySQL, ignore this message; CalorieIQ automatically launches local SQLite (`calorie_tracker.db`) without crashing.
+
+> [!TIP]
+> **Issue**: MySQL cursor throws `InternalError: Unread result found` on sequential queries.
+> **Solution**: Verify that your cursor initialization includes `buffered=True` in `database/connection.py`. CalorieIQ implements this by default to ensure results are fetched immediately and prevent synchronization issues.
 
 ---
 

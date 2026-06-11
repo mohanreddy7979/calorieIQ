@@ -76,7 +76,6 @@
                                 <th>Fat</th>
                                 <th>Dietary Fiber</th>
                                 <th>Logged At</th>
-                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -93,13 +92,6 @@
                                 <td class="text-danger">{{ meal.fat }}g</td>
                                 <td class="text-info">{{ meal.fiber }}g</td>
                                 <td class="text-muted small">{{ meal.date_str }}</td>
-                                <td class="text-end">
-                                    <form action="{{ url_for('dashboard.delete_meal', meal_id=meal.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this logged food item?');" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove Entry">
-                                            <i class="fa-regular fa-trash-can"></i>
-                                        </button>
-                                    </form>
-                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>

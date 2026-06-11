@@ -8,8 +8,8 @@
     --border-color-glow: rgba(16, 185, 129, 0.35);
     
     --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
     
     --color-primary: #10b981;      /* Emerald Green */
     --color-primary-glow: rgba(16, 185, 129, 0.2);
@@ -22,6 +22,11 @@
     --sidebar-width: 260px;
     --transition-speed: 0.3s;
     --border-radius: 16px;
+}
+
+/* Force text-muted to be readable on dark background */
+.text-muted {
+    color: var(--text-muted) !important;
 }
 
 /* --- Base Elements --- */
@@ -583,12 +588,32 @@ a:hover {
 
 /* Custom Alerts */
 .custom-alert {
-    background: var(--bg-glass);
-    border: 1px solid var(--border-color);
+    background: var(--bg-glass) !important;
+    border: 1px solid var(--border-color) !important;
     border-radius: 12px;
-    color: var(--text-primary);
+    color: var(--text-primary) !important;
     backdrop-filter: blur(12px);
     box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+.custom-alert.alert-success i {
+    color: var(--color-primary) !important;
+}
+
+.custom-alert.alert-danger i {
+    color: var(--color-danger) !important;
+}
+
+.custom-alert.alert-warning i {
+    color: var(--color-warning) !important;
+}
+
+.custom-alert.alert-info i {
+    color: var(--color-info) !important;
+}
+
+.custom-alert .btn-close {
+    filter: invert(1);
 }
 
 /* --- Responsiveness & Sidebar Layout Collapsing --- */
@@ -616,3 +641,20 @@ a:hover {
 .h-85 { height: 85%; }
 .relative-container { position: relative; }
 .text-nowrap { white-space: nowrap; }
+
+/* Custom placeholder styling for high readability */
+::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.8 !important;
+}
+
+/* Ensure select option dropdown items are legible */
+select option {
+    background-color: var(--bg-secondary) !important;
+    color: #fff !important;
+}
+
+/* Fix calendar icon color for dark mode date inputs */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
